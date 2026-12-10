@@ -37,25 +37,26 @@ On an 8 GB Mac, Chrome's background tabs quietly eat the memory your dev tools n
 
 ## Install
 
-Requirements: macOS 14 or later on Apple silicon, the Xcode Command Line Tools (`xcode-select --install`) and Google Chrome.
+You need an Apple silicon Mac on macOS 14 or later, Google Chrome, and the Xcode Command Line Tools (`xcode-select --install`).
+
+**1. Install the app**
 
 ```bash
-git clone https://github.com/sahil-kk/tab-discarder.git
+git clone https://github.com/sahil-kk/tab-discarder.git && cd tab-discarder && ./build.sh
 ```
 
-```bash
-cd tab-discarder && ./build.sh
-```
+**2. Add the Chrome extension** (one time only)
 
-This builds the app, installs it to `~/Applications/Tab Discarder.app` and launches it.
-
-**One-time Chrome setup:**
 1. Open `chrome://extensions` and turn on **Developer mode**.
-2. Click **Load unpacked**, press ⌘⇧G and paste `~/Library/Application Support/TabDiscarder/ChromeExtension`.
-   **Set Up…** in the popover opens this folder and copies the path for you.
-3. Within about 30 seconds the 💤 icon turns from grey to solid. That means it's connected.
+2. Click **Load unpacked** and choose this folder. In the folder picker, press ⌘⇧G to paste the path:
 
-**Updating:** pull, run `./build.sh` again, then click reload (↻) on **Tab Discarder Bridge** in `chrome://extensions`.
+```
+~/Library/Application Support/TabDiscarder/ChromeExtension
+```
+
+That's it. The menu bar icon lights up within 30 seconds.
+
+> **To update:** run `git pull && ./build.sh`, then click ↻ on the extension in `chrome://extensions`.
 
 ## Usage
 
