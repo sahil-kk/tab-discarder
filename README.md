@@ -13,84 +13,151 @@ A tiny native macOS app that lists your open Chrome tabs and **discards** the on
 
 <img src="media/tab-discarder-demo.gif" alt="Tab Discarder demo: opening the popover, discarding tabs, searching, Discard All, and waking a tab" width="760">
 
-<sub>Animated demo. ▶ <a href="media/tab-discarder-demo.mp4">Full-quality 1080p video (MP4)</a></sub>
+<sub>Animated demo. ▶ <a href="media/tab-discarder-demo.mp4">Full-quality 1080p video with sound (MP4)</a></sub>
 
 </div>
 
-## Why
+<br>
 
-On an 8 GB Mac, Chrome's background tabs quietly eat the memory your dev tools need. In a real test, discarding every background tab took Chrome from **1,153 MB to 496 MB** and turned memory pressure from yellow to green.
+## 🤔 Why
 
-## Features
+On an 8 GB Mac, Chrome's background tabs quietly eat the memory your dev tools need. One click puts them to sleep.
 
-- **Glass popover in the menu bar** with live counts such as "5 in memory · 2 asleep".
-- **Every tab at a glance:** site icon, title and domain, grouped by window.
-- **Hover a tab** to show **↗ Switch to** and **💤 Discard**, or just click the row to discard it.
-- **Discard All** background tabs in one click, or **Discard window** for a single window.
-- **Search** that filters tabs as you type.
-- **Sleeping tabs** fade, get a 💤 badge with a little spring, and show an **ASLEEP** pill. Click one to switch to it and wake it up.
-- **Launch at login** switch.
-- **About 15 MB of RAM and 0% CPU when idle.** Native Swift and AppKit in a single file, with no Electron, Python or SwiftUI.
-- **Dark and light mode**, with the Liquid Glass style on macOS 26 and later.
+<div align="center">
 
+| | Before | After **Discard All** |
+|:--|:--:|:--:|
+| **Chrome memory** | 1,153 MB | **496 MB** &nbsp;(−57%) |
+| **Memory pressure** | 🟡 High | 🟢 Normal |
+| **Your tabs** | All open | Still all open |
+
+<sub>Measured on a MacBook Air M2 with 8 GB of RAM.</sub>
+
+</div>
+
+<br>
+
+## ✨ Features
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🪟 Glass popover
+Lives in your menu bar with live counts, like *"5 in memory · 2 asleep"*.
+
+</td>
+<td width="50%" valign="top">
+
+### 🔍 Every tab at a glance
+Site icon, title and domain for each tab, grouped by window, with search as you type.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 💤 Discard your way
+Click a tab, hover and hit 💤, or use **Discard All** or **Discard window**.
+
+</td>
+<td valign="top">
+
+### ⏰ Wake with one click
+Sleeping tabs fade and get an **ASLEEP** badge. Click one to jump to it and reload it.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🪶 Featherweight
+About **15 MB of RAM** and 0% CPU when idle. Native Swift and AppKit, with no Electron.
+
+</td>
+<td valign="top">
+
+### 🌗 Feels native
+Dark and light mode, the Liquid Glass style on macOS 26 and later, and a launch-at-login switch.
+
+</td>
+</tr>
+</table>
+
+<div align="center">
+<br>
 <img src="media/screenshot.png" alt="Tab Discarder popover with all background tabs asleep" width="760">
+</div>
 
-## Install
+<br>
 
-You need an Apple silicon Mac on macOS 14 or later, Google Chrome, and the Xcode Command Line Tools (`xcode-select --install`).
+## 🚀 Install
 
-**1. Install the app**
+> **You need:** an Apple silicon Mac on macOS 14 or later, Google Chrome, and the Xcode Command Line Tools (`xcode-select --install`).
+
+### ① Install the app
 
 ```bash
 git clone https://github.com/sahil-kk/tab-discarder.git && cd tab-discarder && ./build.sh
 ```
 
-**2. Add the Chrome extension** (one time only)
+### ② Add the Chrome extension (one time only)
 
 1. Open `chrome://extensions` and turn on **Developer mode**.
-2. Click **Load unpacked** and choose this folder. In the folder picker, press ⌘⇧G to paste the path:
+2. Click **Load unpacked** and choose this folder. In the folder picker, press <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>G</kbd> to paste the path:
 
 ```
 ~/Library/Application Support/TabDiscarder/ChromeExtension
 ```
 
-That's it. The menu bar icon lights up within 30 seconds.
+**That's it.** The menu bar icon lights up within 30 seconds. 🎉
 
+> [!TIP]
 > **To update:** run `git pull && ./build.sh`, then click ↻ on the extension in `chrome://extensions`.
 
-## Usage
+<br>
 
-| Action | What happens |
-|---|---|
-| Click the 💤 menu bar icon | Opens the popover (the search box is focused) |
-| Click a tab, or hover and click 💤 | Discards it: its memory is freed and the tab stays |
-| Hover and click ↗ | Switches to that tab in Chrome |
-| Click a sleeping tab | Switches to it (Chrome reloads it) |
-| **Discard All** (or Return) | Discards every tab except the visible one in each window |
-| **Discard window** | Same, for one window only |
-| Esc | Closes the popover |
+## 🖱️ Usage
 
-The visible tab in each window can't be discarded; that's a Chrome rule. To watch the memory drop per tab, open Chrome's **Window → Task Manager**. Activity Monitor only shows processes, and several tabs often share one process.
+| Do this | To |
+|:--|:--|
+| Click the menu bar icon | Open Tab Discarder (the search box is ready for typing) |
+| Click a tab, or hover and click **💤** | **Discard** it: its memory is freed and the tab stays |
+| Hover and click **↗** | Switch to that tab in Chrome |
+| Click a sleeping tab | Wake it up and switch to it |
+| **Discard All** or <kbd>Return</kbd> | Discard every background tab |
+| **Discard window** | Discard every background tab in one window |
+| <kbd>Esc</kbd> | Close the popover |
 
-## How it works
+> [!NOTE]
+> Chrome never discards the tab you're looking at in each window. To see each tab's memory, open Chrome's **Window → Task Manager**. Activity Monitor can be misleading, because several tabs often share one process.
 
-Only a Chrome extension can discard a tab (`chrome.tabs.discard`). So Tab Discarder has two small parts that talk over a local WebSocket:
+<br>
 
+## ⚙️ How it works
+
+Only a Chrome extension can discard a tab, so Tab Discarder is two small parts that talk over a private local connection:
+
+```mermaid
+flowchart LR
+    A["💤 Menu bar app<br/><sub>Swift · AppKit</sub>"] -- "discard / switch" --> B["🧩 Chrome extension<br/><sub>chrome.tabs.discard()</sub>"]
+    B -- "tab list + site icons" --> A
 ```
-┌───────────────────────────┐  ws://127.0.0.1:47821  ┌──────────────────────────┐
-│ Menu bar app (Swift)      │ ◀── tabs + favicons ── │ Chrome extension (MV3)   │
-│ NSStatusItem + NSPopover  │ ── discard / focus ──▶ │ chrome.tabs.discard()    │
-└───────────────────────────┘                        └──────────────────────────┘
-```
 
-- **The app** runs a WebSocket server using Apple's Network framework, bound to `127.0.0.1` only.
-- **The extension's service worker** connects to it and pushes the tab list whenever a tab changes. It sends each site's icon once, read from Chrome's own favicon cache with no network requests. It also carries out discard and focus requests.
+- **The app** runs a tiny WebSocket server on `127.0.0.1` only, so nothing leaves your Mac.
+- **The extension** sends the tab list whenever a tab changes. It reads site icons from Chrome's own cache, with no network requests.
 
-**Security:**
-- **Origin check.** The app accepts connections only from this extension's fixed ID, which is set by the `key` in `manifest.json`. Websites can't fake the `Origin` header.
-- **Shared token.** A random token is created on your machine at the first build and stored in `~/Library/Application Support/TabDiscarder/token`. The extension must send it before the app will act on its messages. No token is stored in this repo.
+> [!IMPORTANT]
+> **Only the extension can talk to the app.** The app accepts connections only from this extension's fixed ID, and each install creates its own secret token in `~/Library/Application Support/TabDiscarder/token`. No token is stored in this repo.
 
-## Uninstall
+<br>
+
+## 📦 More
+
+<details>
+<summary><b>Uninstall</b></summary>
+
+<br>
 
 ```bash
 ./uninstall.sh
@@ -98,18 +165,32 @@ Only a Chrome extension can discard a tab (`chrome.tabs.discard`). So Tab Discar
 
 Then remove **Tab Discarder Bridge** from `chrome://extensions`.
 
-## Project layout
+</details>
 
-```
-app/main.swift           menu bar app: WebSocket server + glass popover UI
-extension/manifest.json  Chrome MV3 manifest (fixed key → fixed extension ID)
-extension/background.js  service worker: tab list, favicons, discard, focus, reconnect
-build.sh                 build, sign (ad-hoc), install, launch
-uninstall.sh             remove the app and its files
-media/demo/              the demo: scene.html + record.mjs (video), audio.py (soundtrack)
-```
+<details>
+<summary><b>Project layout</b></summary>
 
-The demo video is an animated recreation of the app, rendered frame by frame from `media/demo/scene.html`. Its music and UI sounds are original and synthesized by `media/demo/audio.py`, so there's no third-party audio in it. To regenerate it, you need Google Chrome, `ffmpeg` and Python with `numpy`:
+<br>
+
+| Path | What it is |
+|:--|:--|
+| `app/main.swift` | The menu bar app: WebSocket server and glass popover UI |
+| `extension/manifest.json` | Chrome extension manifest (its fixed key gives a fixed extension ID) |
+| `extension/background.js` | Service worker: tab list, site icons, discard, switch, reconnect |
+| `build.sh` | Builds, signs (ad-hoc), installs and launches the app |
+| `uninstall.sh` | Removes the app and its files |
+| `media/demo/` | Everything that makes the demo video |
+
+</details>
+
+<details>
+<summary><b>How the demo video was made</b></summary>
+
+<br>
+
+The video is an animated recreation of the app, rendered frame by frame from `media/demo/scene.html` with headless Chrome. Its music and UI sounds are original and synthesized by `media/demo/audio.py`, so there's no third-party audio in it.
+
+To rebuild it, you need Google Chrome, `ffmpeg` and Python with `numpy`:
 
 ```bash
 node media/demo/record.mjs 30 /tmp/silent.mp4
@@ -123,6 +204,14 @@ python3 media/demo/audio.py /tmp/soundtrack.wav
 ffmpeg -i /tmp/silent.mp4 -i /tmp/soundtrack.wav -map 0:v -map 1:a -c:v copy -af loudnorm=I=-16:TP=-1.5 -c:a aac -b:a 192k -shortest media/tab-discarder-demo.mp4
 ```
 
-## License
+</details>
 
-[MIT](LICENSE)
+<br>
+
+<div align="center">
+
+**MIT licensed** · Built on an 8 GB MacBook Air by [@sahil-kk](https://github.com/sahil-kk)
+
+If it saved you some RAM, a ⭐ would be lovely.
+
+</div>
