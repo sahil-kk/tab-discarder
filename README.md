@@ -138,11 +138,15 @@ git clone https://github.com/sahil-kk/tab-discarder.git && cd tab-discarder && .
 
 Only a Chrome extension can discard a tab, so Tab Discarder is two small parts that talk over a private local connection:
 
-```mermaid
-flowchart LR
-    A("Menu bar app (Swift)") -->|"discard, switch"| B("Chrome extension")
-    B -->|"tabs, site icons"| A
-```
+<div align="center">
+<table>
+<tr>
+<td align="center" width="200"><h3>💤</h3><b>Menu bar app</b><br><sub>Swift · AppKit</sub></td>
+<td align="center" width="200"><sub>discard, switch</sub><br>⟶<br>⟵<br><sub>tabs, site icons</sub></td>
+<td align="center" width="200"><h3>🧩</h3><b>Chrome extension</b><br><sub>chrome.tabs.discard()</sub></td>
+</tr>
+</table>
+</div>
 
 - **The app** runs a tiny WebSocket server on `127.0.0.1` only, so nothing leaves your Mac.
 - **The extension** sends the tab list whenever a tab changes. It reads site icons from Chrome's own cache, with no network requests.
