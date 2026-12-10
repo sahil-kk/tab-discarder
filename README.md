@@ -140,8 +140,8 @@ Only a Chrome extension can discard a tab, so Tab Discarder is two small parts t
 
 ```mermaid
 flowchart LR
-    A["💤 Menu bar app<br/><sub>Swift · AppKit</sub>"] -- "discard / switch" --> B["🧩 Chrome extension<br/><sub>chrome.tabs.discard()</sub>"]
-    B -- "tab list + site icons" --> A
+    A("Menu bar app (Swift)") -->|"discard, switch"| B("Chrome extension")
+    B -->|"tabs, site icons"| A
 ```
 
 - **The app** runs a tiny WebSocket server on `127.0.0.1` only, so nothing leaves your Mac.
