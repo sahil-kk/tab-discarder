@@ -105,10 +105,22 @@ extension/manifest.json  Chrome MV3 manifest (fixed key → fixed extension ID)
 extension/background.js  service worker: tab list, favicons, discard, focus, reconnect
 build.sh                 build, sign (ad-hoc), install, launch
 uninstall.sh             remove the app and its files
-media/demo/              the animated demo: scene.html + record.mjs (headless Chrome → ffmpeg)
+media/demo/              the demo: scene.html + record.mjs (video), audio.py (soundtrack)
 ```
 
-The demo video is an animated recreation of the app, rendered frame by frame from `media/demo/scene.html`. To regenerate it, run `node media/demo/record.mjs 30 media/tab-discarder-demo.mp4`. This needs Google Chrome and `ffmpeg`.
+The demo video is an animated recreation of the app, rendered frame by frame from `media/demo/scene.html`. Its music and UI sounds are original and synthesized by `media/demo/audio.py`, so there's no third-party audio in it. To regenerate it, you need Google Chrome, `ffmpeg` and Python with `numpy`:
+
+```bash
+node media/demo/record.mjs 30 /tmp/silent.mp4
+```
+
+```bash
+python3 media/demo/audio.py /tmp/soundtrack.wav
+```
+
+```bash
+ffmpeg -i /tmp/silent.mp4 -i /tmp/soundtrack.wav -map 0:v -map 1:a -c:v copy -af loudnorm=I=-16:TP=-1.5 -c:a aac -b:a 192k -shortest media/tab-discarder-demo.mp4
+```
 
 ## License
 
