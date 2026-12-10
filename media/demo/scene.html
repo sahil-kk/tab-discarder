@@ -1,0 +1,484 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Tab Discarder demo scene</title>
+<style>
+  :root { --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #0b0b14; font-family: var(--font); color: #f2f2f7; -webkit-font-smoothing: antialiased; }
+
+  /* Wallpaper */
+  #wall { position: absolute; inset: 0;
+    background:
+      radial-gradient(1100px 700px at 15% 85%, #ff7a59 0%, transparent 60%),
+      radial-gradient(1200px 800px at 85% 20%, #5b5bff 0%, transparent 60%),
+      radial-gradient(900px 700px at 60% 90%, #b44cff 0%, transparent 60%),
+      radial-gradient(800px 600px at 30% 10%, #1ec8ff 0%, transparent 55%),
+      linear-gradient(160deg, #1b1446, #3a1a5c 50%, #1a0f2e); }
+
+  /* Menu bar */
+  #menubar { position: absolute; top: 0; left: 0; right: 0; height: 36px; display: flex; align-items: center;
+    padding: 0 18px; gap: 26px; font-size: 15px; font-weight: 500; color: #fff;
+    background: rgba(20, 16, 40, 0.38); backdrop-filter: blur(30px) saturate(160%); }
+  #menubar .app { font-weight: 700; }
+  #menubar .right { margin-left: auto; display: flex; align-items: center; gap: 22px; }
+  .mb-icon { width: 34px; height: 26px; display: grid; place-items: center; border-radius: 6px; }
+  .mb-icon svg { width: 20px; height: 20px; fill: #fff; }
+  #mb-moon.on { background: rgba(255,255,255,0.22); }
+
+  /* Browser window */
+  #browser { position: absolute; left: 120px; top: 92px; width: 1300px; height: 900px; border-radius: 14px; overflow: hidden;
+    background: #1f1f24; box-shadow: 0 40px 120px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.08); }
+  #tabstrip { height: 50px; background: #121216; display: flex; align-items: flex-end; padding: 0 12px; gap: 2px; }
+  .lights { display: flex; gap: 9px; align-self: center; margin-right: 18px; }
+  .lights i { width: 13px; height: 13px; border-radius: 50%; display: block; }
+  .btab { height: 40px; width: 156px; border-radius: 10px 10px 0 0; display: flex; align-items: center; gap: 9px; padding: 0 12px;
+    font-size: 13px; color: #c7c7cc; position: relative; transition: none; }
+  .btab.active { background: #1f1f24; color: #fff; }
+  .btab .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+  .fav { width: 18px; height: 18px; border-radius: 5px; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #fff; flex: none; }
+  .btab .zz { position: absolute; left: 22px; top: 6px; font-size: 10px; color: #a5a5ff; font-weight: 800; }
+  #toolbar { height: 50px; display: flex; align-items: center; gap: 14px; padding: 0 18px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  #toolbar .nav { color: #8e8e93; font-size: 18px; letter-spacing: 10px; }
+  #omni { flex: 1; height: 34px; border-radius: 17px; background: #2c2c32; display: flex; align-items: center; padding: 0 16px; font-size: 14px; color: #d1d1d6; }
+  #progress { position: absolute; left: 0; top: 100px; height: 3px; background: linear-gradient(90deg, #6e6bff, #c15cff); width: 0; }
+  #page { position: absolute; top: 101px; left: 0; right: 0; bottom: 0; padding: 48px 64px; }
+  .ph-title { font-size: 30px; font-weight: 700; margin-bottom: 10px; }
+  .ph-sub { font-size: 15px; color: #8e8e93; margin-bottom: 34px; }
+  .sk { height: 16px; border-radius: 8px; background: rgba(255,255,255,0.07); margin-bottom: 16px; }
+  .card { border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06); padding: 24px; margin-top: 26px; }
+
+  /* Popover */
+  #pop-wrap { position: absolute; top: 46px; transform-origin: top right; }
+  #pop { width: 380px; border-radius: 16px; padding: 14px 12px 10px; position: relative;
+    background: rgba(38, 36, 52, 0.62); backdrop-filter: blur(40px) saturate(180%);
+    border: 1px solid rgba(255,255,255,0.16); box-shadow: 0 30px 80px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.12); }
+  #pop::before { content: ""; position: absolute; top: -9px; width: 20px; height: 9px; right: calc(var(--arrow, 60px) - 3px);
+    background: rgba(70, 64, 96, 0.85); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  .hdr { display: flex; align-items: center; gap: 10px; }
+  .tile { width: 32px; height: 32px; border-radius: 9px; background: linear-gradient(45deg, #7361ff, #b052f2); display: grid; place-items: center; }
+  .tile svg { width: 17px; height: 17px; fill: #fff; }
+  .hdr h1 { font-size: 14px; font-weight: 650; }
+  .hdr .stats { font-size: 11px; color: rgba(235,235,245,0.6); margin-top: 1px; }
+  .btn-glass { margin-left: auto; height: 28px; padding: 0 12px; border-radius: 14px; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;
+    color: #fff; background: linear-gradient(180deg, rgba(122,108,255,0.95), rgba(96,80,240,0.95));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 2px 8px rgba(80,60,220,0.45); }
+  .btn-glass svg { width: 13px; height: 13px; fill: #fff; }
+  .btn-glass.hover { filter: brightness(1.12); }
+  .btn-glass.press { filter: brightness(0.9); transform: scale(0.97); }
+  .search { margin-top: 12px; height: 32px; border-radius: 9px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.08);
+    display: flex; align-items: center; gap: 8px; padding: 0 10px; font-size: 13px; color: rgba(235,235,245,0.45); }
+  .search.focus { border-color: rgba(122,108,255,0.9); box-shadow: 0 0 0 3px rgba(122,108,255,0.3); }
+  .search .val { color: #fff; }
+  .search .caret { width: 1.5px; height: 16px; background: #a59bff; margin-left: -6px; }
+  .search .clear { margin-left: auto; width: 16px; height: 16px; border-radius: 50%; background: rgba(255,255,255,0.3); color: #1c1c1e; font-size: 11px; font-weight: 800; display: grid; place-items: center; }
+  .list { margin-top: 8px; }
+  .row { height: 44px; border-radius: 9px; display: flex; align-items: center; padding: 0 10px 0 8px; position: relative; }
+  .row.hover { background: rgba(255,255,255,0.08); }
+  .row .itile { width: 28px; height: 28px; border-radius: 7px; background: rgba(255,255,255,0.06); display: grid; place-items: center; position: relative; flex: none; }
+  .row .txt { margin-left: 10px; min-width: 0; flex: 1; }
+  .row .ti { font-size: 13px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .ho { font-size: 11px; color: rgba(235,235,245,0.55); margin-top: 1px; }
+  .badge { position: absolute; right: -6px; bottom: -6px; width: 16px; height: 16px; border-radius: 8px; background: #5e5ce6; display: grid; place-items: center; }
+  .badge svg { width: 9px; height: 9px; fill: #fff; }
+  .pill { font-size: 10px; font-weight: 700; letter-spacing: 0.3px; padding: 2px 7px; border-radius: 8px; margin-left: 8px; }
+  .pill.active { color: #30d158; background: rgba(48,209,88,0.16); }
+  .pill.asleep { color: #8e8cff; background: rgba(94,92,230,0.22); }
+  .acts { display: flex; gap: 2px; margin-left: 8px; }
+  .ib { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; }
+  .ib svg { width: 13px; height: 13px; fill: none; stroke: rgba(235,235,245,0.75); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ib.moon svg { fill: rgba(235,235,245,0.75); stroke: none; }
+  .ib.hover { background: rgba(255,255,255,0.14); }
+  .ib.hover svg { stroke: #fff; } .ib.moon.hover svg { fill: #fff; }
+  .sep { height: 1px; background: rgba(255,255,255,0.1); margin: 8px 0 8px; }
+  .foot { display: flex; align-items: center; gap: 8px; font-size: 12px; color: rgba(235,235,245,0.6); }
+  .switch { width: 26px; height: 15px; border-radius: 8px; background: rgba(255,255,255,0.2); position: relative; }
+  .switch i { position: absolute; top: 1.5px; left: 1.5px; width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+  .foot .sp { margin-left: auto; }
+
+  /* RAM HUD */
+  #hud { position: absolute; left: 1470px; bottom: 90px; width: 390px; padding: 22px 24px; border-radius: 20px;
+    background: rgba(28, 26, 40, 0.55); backdrop-filter: blur(30px) saturate(170%); border: 1px solid rgba(255,255,255,0.14);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4); }
+  #hud .lbl { font-size: 14px; color: rgba(235,235,245,0.65); font-weight: 600; letter-spacing: 0.2px; }
+  #hud .num { font-size: 52px; font-weight: 750; letter-spacing: -1.5px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  #hud .num small { font-size: 24px; font-weight: 600; color: rgba(235,235,245,0.6); letter-spacing: 0; margin-left: 4px; }
+  #hud .bar { height: 10px; border-radius: 5px; background: rgba(255,255,255,0.1); margin-top: 14px; overflow: hidden; }
+  #hud .bar i { display: block; height: 100%; border-radius: 5px; }
+  #hud .pres { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 14px; color: rgba(235,235,245,0.75); }
+  #hud .dot { width: 10px; height: 10px; border-radius: 50%; }
+  #hud .saved { margin-left: auto; font-weight: 700; color: #30d158; }
+
+  /* Caption */
+  #cap { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); padding: 14px 28px; border-radius: 30px;
+    font-size: 26px; font-weight: 650; color: #fff; white-space: nowrap;
+    background: rgba(20, 18, 32, 0.6); backdrop-filter: blur(24px); border: 1px solid rgba(255,255,255,0.14); }
+
+  /* Cursor + click ring */
+  #cursor { position: absolute; left: 0; top: 0; width: 30px; height: 30px; z-index: 50; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.45)); }
+  #ring { position: absolute; width: 40px; height: 40px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.9); z-index: 49; pointer-events: none; }
+
+  /* End card */
+  #end { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(10, 8, 24, 0.72); backdrop-filter: blur(30px); z-index: 60; }
+  #end .in { text-align: center; }
+  #end .big { width: 132px; height: 132px; border-radius: 32px; margin: 0 auto 30px; background: linear-gradient(45deg, #7361ff, #b052f2);
+    display: grid; place-items: center; box-shadow: 0 20px 60px rgba(115,97,255,0.5); }
+  #end .big svg { width: 70px; height: 70px; fill: #fff; }
+  #end h2 { font-size: 64px; font-weight: 800; letter-spacing: -1.5px; }
+  #end p { font-size: 26px; color: rgba(235,235,245,0.7); margin-top: 14px; }
+  #end .url { display: inline-block; margin-top: 30px; font-size: 24px; font-weight: 600; padding: 12px 26px; border-radius: 26px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18); }
+</style>
+</head>
+<body>
+<div id="wall"></div>
+
+<div id="menubar">
+  <span class="app">Chrome</span><span>File</span><span>Edit</span><span>View</span><span>History</span><span>Bookmarks</span><span>Window</span><span>Help</span>
+  <div class="right">
+    <div class="mb-icon" id="mb-moon"><svg viewBox="0 0 24 24"><use href="#moon"/></svg></div>
+    <div class="mb-icon"><svg viewBox="0 0 24 24"><path d="M12 18.5a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2zM6.3 15.2a8.1 8.1 0 0 1 11.4 0l-1.5 1.5a6 6 0 0 0-8.4 0zM3 11.9a12.7 12.7 0 0 1 18 0l-1.5 1.5a10.6 10.6 0 0 0-15 0z"/></svg></div>
+    <div class="mb-icon"><svg viewBox="0 0 28 24"><rect x="1" y="6" width="22" height="12" rx="3.5" fill="none" stroke="#fff" stroke-width="1.6"/><rect x="3.5" y="8.5" width="13" height="7" rx="1.6"/><rect x="24.5" y="10" width="2" height="4" rx="1"/></svg></div>
+    <span id="clock">Thu 10 Dec&nbsp;&nbsp;11:42</span>
+  </div>
+</div>
+
+<div id="browser">
+  <div id="tabstrip"><div class="lights"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div></div>
+  <div id="toolbar"><span class="nav">‹ › ↻</span><div id="omni"></div></div>
+  <div id="progress"></div>
+  <div id="page"></div>
+</div>
+
+<div id="hud">
+  <div class="lbl">CHROME MEMORY</div>
+  <div class="num"><span id="hudnum">1.15</span><small>GB</small></div>
+  <div class="bar"><i id="hudbar"></i></div>
+  <div class="pres"><span class="dot" id="hdot"></span><span id="hpres">Memory pressure: high</span><span class="saved" id="hsaved"></span></div>
+</div>
+
+<div id="pop-wrap"><div id="pop">
+  <div class="hdr">
+    <div class="tile"><svg viewBox="0 0 24 24"><use href="#moon"/></svg></div>
+    <div><h1>Tab Discarder</h1><div class="stats" id="stats"></div></div>
+    <div class="btn-glass" id="discardAll"><svg viewBox="0 0 24 24"><use href="#moon"/></svg>Discard All</div>
+  </div>
+  <div class="search" id="search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(235,235,245,0.55)" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg><span id="sval"></span><span class="caret" id="caret"></span><span class="clear" id="sclear">×</span></div>
+  <div class="list" id="list"></div>
+  <div class="sep"></div>
+  <div class="foot"><div class="switch" id="sw"><i></i></div><span>Launch at login</span><span class="sp">Set Up…</span><span>Quit</span></div>
+</div></div>
+
+<div id="cap"></div>
+<div id="ring"></div>
+<svg id="cursor" viewBox="0 0 32 32"><path d="M6 3 L6 25 L11.5 19.8 L15.3 28.5 L19 26.9 L15.3 18.3 L22.5 18.3 Z" fill="#000" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>
+
+<div id="end"><div class="in">
+  <div class="big"><svg viewBox="0 0 24 24"><use href="#moon"/></svg></div>
+  <h2>Tab Discarder</h2>
+  <p>Free up Chrome's memory from your Mac's menu bar · about 15 MB · free and open source</p>
+  <div class="url">github.com/sahil-kk/tab-discarder</div>
+</div></div>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <g id="moon">
+      <path d="M13.2 5.2a7.6 7.6 0 1 0 6.2 11.6A6.6 6.6 0 0 1 13.2 5.2z"/>
+      <text x="14.2" y="8.6" font-size="6.4" font-weight="900" font-family="-apple-system">z</text>
+      <text x="18.2" y="5.6" font-size="4.6" font-weight="900" font-family="-apple-system">z</text>
+    </g>
+  </defs>
+</svg>
+
+<script>
+// ---------- Data ----------
+const TABS = [
+  { id: 1, title: "sahil-kk/tab-discarder · GitHub", host: "github.com", short: "tab-discarder", fav: "#2d333b", L: "G",
+    page: ["sahil-kk / tab-discarder", "Tiny macOS menu bar app to discard Chrome tabs"] },
+  { id: 2, title: "VLSI Design – Lecture 12: SRAM Cells", host: "youtube.com", short: "VLSI Lecture 12", fav: "#ff3b30", L: "▶", audible: true,
+    page: ["VLSI Design – Lecture 12", "SRAM cells, read and write stability"] },
+  { id: 3, title: "Inbox (3) – Gmail", host: "mail.google.com", short: "Inbox (3)", fav: "#ea4335", L: "M",
+    page: ["Inbox", "3 unread conversations"] },
+  { id: 4, title: "NWListener | Apple Developer Documentation", host: "developer.apple.com", short: "NWListener", fav: "#8e8e93", L: "D",
+    page: ["NWListener", "An object you use to listen for incoming network connections."] },
+  { id: 5, title: "WebSocket origin check – Stack Overflow", host: "stackoverflow.com", short: "Stack Overflow", fav: "#f48024", L: "S",
+    page: ["WebSocket origin check", "Asked today · Viewed 1k times"] },
+  { id: 6, title: "Figma – Tab Discarder UI", host: "figma.com", short: "Figma – UI", fav: "#a259ff", L: "F",
+    page: ["Tab Discarder UI", "Design file · Edited just now"] },
+  { id: 7, title: "chrome.tabs API – Chrome for Developers", host: "developer.chrome.com", short: "chrome.tabs API", fav: "#1a73e8", L: "C",
+    page: ["chrome.tabs", "Use the chrome.tabs API to interact with the browser's tab system."] },
+];
+
+// ---------- Timeline ----------
+const T = {
+  open1: 3.0, close1: 15.55, open2: 18.75, close2: 21.15, end: 21.8,
+  discSO: 6.35, discFigma: 8.25, discAll: 13.55,
+  typeStart: 9.55, clearAt: 11.75, wakeGmail: 15.55, sw: 20.1,
+};
+const DISC = { 5: T.discSO, 6: T.discFigma, 2: T.discAll + 0.00, 3: T.discAll + 0.09, 4: T.discAll + 0.18, 7: T.discAll + 0.27 };
+const MEM = [[0, 1153], [T.discSO + 0.2, 1041], [T.discFigma + 0.2, 912], [T.discAll + 0.3, 496], [T.wakeGmail + 0.6, 552]];
+
+const CAPS = [
+  [0.3, 2.7, "Too many Chrome tabs eating your RAM?"],
+  [2.9, 5.7, "Click the 💤 icon in the menu bar to see every tab"],
+  [5.9, 9.2, "Discard a tab: it stays in your tab bar but frees its memory"],
+  [9.4, 12.0, "Search to find any tab"],
+  [12.2, 15.3, "Discard every background tab in one click"],
+  [15.6, 18.5, "Click a sleeping tab to wake it up"],
+  [18.8, 21.4, "Starts at login and uses about 15 MB of RAM"],
+];
+
+// Cursor path: [time, target] where target is a selector-ish key or [x,y]
+const PATH = [
+  [0.0, [980, 620]],
+  [1.4, [980, 620]],
+  [2.75, "moon"],
+  [3.6, "moon"],
+  [4.6, "row:2"],          // hover YouTube
+  [5.4, "row:3"],
+  [6.0, "rowmoon:5"],      // hover SO's moon button
+  [6.6, "rowmoon:5"],
+  [7.7, "row:6"],
+  [8.6, "row:6"],
+  [9.3, "search"],
+  [11.2, "search"],
+  [11.6, "sclear"],
+  [12.3, "sclear"],
+  [13.35, "discardAll"],
+  [14.4, "discardAll"],
+  [15.25, "row:3"],
+  [15.7, "row:3"],
+  [17.0, [760, 560]],
+  [18.55, "moon"],
+  [19.2, "moon"],
+  [19.95, "switch"],
+  [20.6, "switch"],
+  [21.05, [1100, 640]],
+  [99, [1100, 640]],
+];
+const CLICKS = [2.8, T.discSO - 0.05, T.discFigma - 0.05, 9.4, 11.7, T.discAll - 0.05, T.wakeGmail - 0.05, 18.6, T.sw - 0.05, 21.1];
+
+// ---------- Helpers ----------
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const easeOut = (x) => 1 - Math.pow(1 - x, 3);
+const lerp = (a, b, x) => a + (b - a) * x;
+const spring = (x) => x <= 0 ? 0 : 1 - Math.exp(-7 * x) * Math.cos(14 * x);
+const $ = (s) => document.querySelector(s);
+
+// ---------- Build static DOM ----------
+const strip = $("#tabstrip");
+for (const t of TABS) {
+  const el = document.createElement("div");
+  el.className = "btab"; el.id = "bt" + t.id;
+  el.innerHTML = `<span class="fav" style="background:${t.fav}">${t.L}</span><span class="t">${t.short}</span><span class="zz"></span>`;
+  strip.appendChild(el);
+}
+const list = $("#list");
+for (const t of TABS) {
+  const r = document.createElement("div");
+  r.className = "row"; r.id = "row" + t.id;
+  r.innerHTML = `
+    <div class="itile"><span class="fav" style="background:${t.fav}">${t.L}</span><div class="badge"><svg viewBox="0 0 24 24"><use href="#moon"/></svg></div></div>
+    <div class="txt"><div class="ti">${t.title}</div><div class="ho">${t.audible ? "🔊 " : ""}${t.host}</div></div>
+    <span class="pill"></span>
+    <div class="acts"><div class="ib go"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></div><div class="ib moon"><svg viewBox="0 0 24 24"><use href="#moon"/></svg></div></div>`;
+  list.appendChild(r);
+}
+
+function centerOf(el) { const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }
+const lastXY = {};
+function targetXY(target) {
+  if (Array.isArray(target)) return target;
+  const xy = rawXY(target);
+  // Hidden elements report a zero rect; reuse where they were last seen.
+  if (xy && (xy[0] > 1 || xy[1] > 1)) { lastXY[target] = xy; return xy; }
+  return lastXY[target] || [960, 540];
+}
+function rawXY(target) {
+  const [kind, id] = target.split(":");
+  switch (kind) {
+    case "moon": return centerOf($("#mb-moon"));
+    case "row": { const b = $("#row" + id).getBoundingClientRect(); return [b.left + b.width * 0.42, b.top + b.height / 2]; }
+    // The moon button and the clear button only exist while hovered/typing,
+    // so derive their spots from their always-visible parents.
+    case "rowmoon": { const b = $("#row" + id).getBoundingClientRect(); const s = b.height / 44; return [b.right - 23 * s, b.top + b.height / 2]; }
+    case "search": { const b = $("#search").getBoundingClientRect(); return [b.left + 120, b.top + b.height / 2]; }
+    case "sclear": { const b = $("#search").getBoundingClientRect(); const s = b.height / 32; return [b.right - 18 * s, b.top + b.height / 2]; }
+    case "discardAll": return centerOf($("#discardAll"));
+    case "switch": return centerOf($("#sw"));
+  }
+}
+function cursorAt(t) {
+  let i = 0; while (i < PATH.length - 2 && PATH[i + 1][0] <= t) i++;
+  const [t0, a] = PATH[i], [t1, b] = PATH[i + 1];
+  const p = ease(clamp((t - t0) / (t1 - t0)));
+  const A = targetXY(a), B = targetXY(b);
+  // slight arc for natural motion
+  const arc = Math.sin(p * Math.PI) * Math.min(40, Math.hypot(B[0] - A[0], B[1] - A[1]) * 0.08);
+  return [lerp(A[0], B[0], p), lerp(A[1], B[1], p) - arc];
+}
+function memAt(t) {
+  let v = MEM[0][1];
+  for (let i = 1; i < MEM.length; i++) {
+    const [tt, val] = MEM[i], prev = MEM[i - 1][1];
+    if (t >= tt) v = lerp(prev, val, easeOut(clamp((t - tt) / 0.9)));
+  }
+  return v;
+}
+
+// ---------- Per-frame state ----------
+window.render = function (t) {
+  // Which tab is active / discarded
+  const activeId = t < T.wakeGmail ? 1 : 3;
+  const discP = {}; // 0..1 discard progress per tab
+  for (const tab of TABS) {
+    let p = 0;
+    if (DISC[tab.id] !== undefined && t >= DISC[tab.id]) p = clamp((t - DISC[tab.id]) / 0.35);
+    if (tab.id === 3 && t >= T.wakeGmail) p = 0; // Gmail woken up
+    discP[tab.id] = p;
+  }
+  const isDisc = (id) => discP[id] > 0;
+
+  // Popover open amount
+  let open = 0;
+  const win = (o, c) => { if (t >= o && t < c) return clamp((t - o) / 0.22); if (t >= c && t < c + 0.18) return 1 - clamp((t - c) / 0.18); return 0; };
+  open = Math.max(win(T.open1, T.close1), win(T.open2, T.close2));
+  const popVisible = open > 0;
+
+  // Search state
+  const q = t < T.typeStart ? "" : t < T.clearAt ? "dev".slice(0, Math.floor((t - T.typeStart) / 0.22) + 1) : "";
+  const searchFocused = (t >= 9.4 && t < 12.2);
+
+  // Popover layout
+  const wrap = $("#pop-wrap");
+  const moonB = $("#mb-moon").getBoundingClientRect();
+  const scale = 1.5;
+  const popRight = 1920 - 24;
+  wrap.style.right = (1920 - popRight) + "px";
+  wrap.style.transform = `scale(${scale * lerp(0.94, 1, easeOut(open))})`;
+  wrap.style.opacity = open;
+  wrap.style.display = popVisible ? "block" : "none";
+  const arrowRight = (popRight - (moonB.left + moonB.width / 2)) / scale - 7;
+  $("#pop").style.setProperty("--arrow", arrowRight + "px");
+  $("#mb-moon").classList.toggle("on", popVisible);
+
+  // Rows
+  const shown = TABS.filter(tb => !q || tb.title.toLowerCase().includes(q) || tb.host.includes(q));
+  for (const tb of TABS) {
+    const r = $("#row" + tb.id);
+    r.style.display = shown.includes(tb) ? "flex" : "none";
+    const p = discP[tb.id];
+    r.querySelector(".itile").style.opacity = lerp(1, 0.5, p);
+    r.querySelector(".txt").style.opacity = lerp(1, 0.5, p);
+    const badge = r.querySelector(".badge");
+    badge.style.display = p > 0 ? "grid" : "none";
+    badge.style.transform = `scale(${lerp(0.2, 1, spring(p * 1.6))})`;
+    const pill = r.querySelector(".pill");
+    if (tb.id === activeId) { pill.className = "pill active"; pill.textContent = "ACTIVE"; }
+    else if (p > 0) { pill.className = "pill asleep"; pill.textContent = "ASLEEP"; }
+    else { pill.className = "pill"; pill.textContent = ""; pill.style.display = "none"; }
+    if (pill.textContent) pill.style.display = "inline-block";
+  }
+  const discCount = TABS.filter(tb => isDisc(tb.id)).length;
+  $("#stats").textContent = `${TABS.length - discCount} in memory · ${discCount} asleep · 1 window`;
+  $("#sval").textContent = q;
+  $("#sval").className = q ? "val" : "";
+  if (!q) $("#sval").textContent = searchFocused ? "" : "Search tabs";
+  $("#search").classList.toggle("focus", searchFocused);
+  $("#caret").style.display = searchFocused && Math.floor(t * 2.2) % 2 === 0 ? "block" : "none";
+  $("#sclear").style.display = q ? "grid" : "none";
+  const swOn = t >= T.sw;
+  const swp = clamp((t - T.sw) / 0.2);
+  $("#sw").style.background = swOn ? `rgba(48,209,88,${lerp(0.2, 1, swp)})` : "rgba(255,255,255,0.2)";
+  $("#sw i").style.left = (1.5 + 11 * (swOn ? easeOut(swp) : 0)) + "px";
+
+  // Cursor + hover
+  const [cx, cy] = cursorAt(t);
+  const cur = $("#cursor");
+  cur.style.transform = `translate(${cx - 6}px, ${cy - 3}px)`;
+  cur.style.opacity = t < T.end ? 1 : 0;
+  const hit = (el) => { if (!popVisible || !el || el.offsetParent === null) return false; const b = el.getBoundingClientRect(); return cx >= b.left && cx <= b.right && cy >= b.top && cy <= b.bottom; };
+  for (const tb of TABS) {
+    const r = $("#row" + tb.id);
+    const hv = hit(r);
+    r.classList.toggle("hover", hv);
+    const showActs = hv && tb.id !== activeId;
+    r.querySelector(".acts").style.display = showActs ? "flex" : "none";
+    r.querySelector(".ib.moon").style.display = showActs && !isDisc(tb.id) ? "grid" : "none";
+    if (showActs) r.querySelector(".pill").style.display = "none";
+    r.querySelectorAll(".ib").forEach(b => b.classList.toggle("hover", hit(b)));
+  }
+  const da = $("#discardAll");
+  const anyLive = TABS.some(tb => tb.id !== activeId && !isDisc(tb.id));
+  da.style.opacity = anyLive ? 1 : 0.45;
+  da.classList.toggle("hover", hit(da) && anyLive);
+  da.classList.toggle("press", Math.abs(t - (T.discAll - 0.05)) < 0.1);
+
+  // Click ring
+  const ring = $("#ring");
+  let rp = -1;
+  for (const c of CLICKS) if (t >= c && t < c + 0.45) rp = (t - c) / 0.45;
+  ring.style.display = rp >= 0 ? "block" : "none";
+  if (rp >= 0) {
+    const s = lerp(0.4, 1.4, easeOut(rp));
+    ring.style.transform = `translate(${cx - 20}px, ${cy - 20}px) scale(${s})`;
+    ring.style.opacity = 1 - rp;
+  }
+
+  // Browser tab strip + page
+  for (const tb of TABS) {
+    const el = $("#bt" + tb.id);
+    el.classList.toggle("active", tb.id === activeId);
+    el.style.opacity = isDisc(tb.id) ? lerp(1, 0.45, discP[tb.id]) : 1;
+    el.querySelector(".zz").textContent = isDisc(tb.id) ? "z" : "";
+  }
+  const at = TABS.find(x => x.id === activeId);
+  $("#omni").textContent = "https://" + at.host + (at.id === 1 ? "/sahil-kk/tab-discarder" : "/");
+  const reload = clamp((t - T.wakeGmail) / 0.7);
+  const reloading = t >= T.wakeGmail && reload < 1;
+  $("#progress").style.width = reloading ? (reload * 100) + "%" : "0";
+  $("#page").style.opacity = reloading ? lerp(0.15, 1, reload) : 1;
+  if ($("#page").dataset.id != at.id) {
+    $("#page").dataset.id = at.id;
+    $("#page").innerHTML = `<div class="ph-title">${at.page[0]}</div><div class="ph-sub">${at.page[1]}</div>
+      <div class="sk" style="width:72%"></div><div class="sk" style="width:58%"></div><div class="sk" style="width:64%"></div>
+      <div class="card"><div class="sk" style="width:40%"></div><div class="sk" style="width:85%"></div><div class="sk" style="width:78%"></div><div class="sk" style="width:50%;margin:0"></div></div>
+      <div class="card"><div class="sk" style="width:35%"></div><div class="sk" style="width:90%"></div><div class="sk" style="width:66%;margin:0"></div></div>`;
+  }
+
+  // HUD
+  const m = memAt(t);
+  $("#hudnum").textContent = (m / 1000).toFixed(2);
+  const frac = m / 1300;
+  const bar = $("#hudbar");
+  bar.style.width = (frac * 100) + "%";
+  const good = m < 700;
+  bar.style.background = good ? "linear-gradient(90deg,#30d158,#63e6be)" : "linear-gradient(90deg,#ff9f0a,#ff6b3d)";
+  $("#hdot").style.background = good ? "#30d158" : "#ff9f0a";
+  $("#hpres").textContent = good ? "Memory pressure: normal" : "Memory pressure: high";
+  const saved = 1153 - m;
+  $("#hsaved").textContent = saved > 20 ? `−${Math.round(saved)} MB` : "";
+
+  // Caption
+  const capEl = $("#cap");
+  let cap = null, cA = 0;
+  for (const [a, b, txt] of CAPS) if (t >= a && t < b) { cap = txt; cA = Math.min(clamp((t - a) / 0.3), clamp((b - t) / 0.3)); }
+  capEl.style.display = cap ? "block" : "none";
+  if (cap) { capEl.textContent = cap; capEl.style.opacity = cA; capEl.style.transform = `translateX(-50%) translateY(${lerp(10, 0, easeOut(cA))}px)`; }
+
+  // End card
+  const e = clamp((t - T.end) / 0.6);
+  $("#end").style.display = e > 0 ? "grid" : "none";
+  $("#end").style.opacity = e;
+  $("#end .in").style.transform = `translateY(${lerp(24, 0, easeOut(e))}px) scale(${lerp(0.97, 1, easeOut(e))})`;
+
+  // Intro fade
+  document.body.style.opacity = clamp(t / 0.4);
+  return true;
+};
+window.DURATION = 25.5;
+render(0);
+</script>
+</body>
+</html>

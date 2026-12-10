@@ -19,6 +19,7 @@ function connect() {
   }
   ws.onopen = () => {
     ws.send(JSON.stringify({ type: "hello", token: TOKEN }));
+    sentIcons.clear(); // the app may have restarted and lost its icon cache
     sendTabs();
     // Traffic every 20 s keeps the MV3 service worker alive while the app is running.
     clearInterval(pingTimer);
@@ -69,9 +70,40 @@ function sendTabs() {
         discarded: !!t.discarded,
         audible: !!t.audible,
         pinned: !!t.pinned,
+        iconKey: originOf(t.url),
       })),
     }));
+    sendIcons(tabs);
   }, 250);
+}
+
+// ---- Favicons: read from Chrome's own favicon cache (no network) and send each site once.
+const sentIcons = new Set();
+
+function originOf(url) {
+  try {
+    const u = new URL(url);
+    return u.protocol === "http:" || u.protocol === "https:" ? u.origin : null;
+  } catch { return null; }
+}
+
+async function sendIcons(tabs) {
+  const icons = {};
+  for (const t of tabs) {
+    const key = originOf(t.url);
+    if (!key || sentIcons.has(key)) continue;
+    sentIcons.add(key);
+    try {
+      const res = await fetch(chrome.runtime.getURL(`/_favicon/?pageUrl=${encodeURIComponent(t.url)}&size=32`));
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      icons[key] = btoa(bin);
+    } catch { /* no icon: the app shows a globe */ }
+  }
+  if (Object.keys(icons).length && ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({ type: "icons", icons }));
+  }
 }
 
 // Push updates on any tab change.

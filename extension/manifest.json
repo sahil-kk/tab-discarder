@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
   "name": "Tab Discarder Bridge",
-  "version": "1.0",
+  "version": "2.0",
   "description": "Lets the Tab Discarder menu bar app list and discard Chrome tabs.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAlyZB+wSEdCHuVxSgxkf2VxrMD1i6SEmbeViZO6LrJ7hFe4htGqCTjYTLRyTK2xVBCVV0UL6Qx+/vm5g83zdq7uiysuKGMIufGpr5sYZhBDRvt7ATsqaPhYEOxD1BWSZ/1/nDVEBDyVTChlaT+pao9p0QH5BhpZau0ajTEU/0b9cJgLlZ0bnfIoFGeU4KWAavQoZi+4BWcuzKRopDgz5D04reOh2t2xgGo8qD8mftggnb/STu+zoIDjve/PhqJr2Xy5MRhe5aZ92WE2swcn628dgye/KsL7MVrUMXktJcH4lITMYLLNjOxpS5IvlJWK250DEwzFRPq//CfEcUu/BiFwIDAQAB",
-  "permissions": ["tabs", "alarms"],
+  "permissions": ["tabs", "alarms", "favicon"],
   "host_permissions": ["ws://127.0.0.1/*"],
   "background": { "service_worker": "background.js" },
   "minimum_chrome_version": "116"
