@@ -101,16 +101,27 @@ Dark and light mode, the Liquid Glass style on macOS 26 and later, and a launch-
 git clone https://github.com/sahil-kk/tab-discarder.git && cd tab-discarder && ./build.sh
 ```
 
-### ② Add the Chrome extension (one time only)
+### ② Add the browser extension (one time only)
 
-1. Open `chrome://extensions` (in Edge: `edge://extensions`) and turn on **Developer mode**.
-2. Click **Load unpacked** and choose this folder. In the folder picker, press <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>G</kbd> to paste the path:
+#### Google Chrome
+
+1. Open `chrome://extensions` and turn on **Developer mode** (top right).
+2. Click **Load unpacked**. In the folder picker, press <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>G</kbd>, paste this path and choose the folder:
 
 ```
 ~/Library/Application Support/TabDiscarder/ChromeExtension
 ```
 
-**That's it.** The menu bar icon lights up within 30 seconds. 🎉 Using both browsers? Load the extension in each one.
+#### Microsoft Edge
+
+1. Open `edge://extensions` and turn on **Developer mode** (in the left sidebar).
+2. Click **Load unpacked** (top of the page). In the folder picker, press <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>G</kbd>, paste this path and choose the folder:
+
+```
+~/Library/Application Support/TabDiscarder/ChromeExtension
+```
+
+**That's it.** The menu bar icon lights up within 30 seconds. 🎉 Using both browsers? Do both.
 
 > [!TIP]
 > **To update:** run `git pull && ./build.sh`, then click ↻ on the extension in `chrome://extensions` (or `edge://extensions`).
