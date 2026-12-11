@@ -4,6 +4,8 @@
 
 const PORT = 47821;
 const TOKEN = "__TOKEN__";
+// Edge (and other Chromium browsers) run this same extension; tell the app which one we are.
+const BROWSER = navigator.userAgent.includes("Edg/") ? "Edge" : "Chrome";
 
 let ws = null;
 let pingTimer = null;
@@ -18,7 +20,7 @@ function connect() {
     return;
   }
   ws.onopen = () => {
-    ws.send(JSON.stringify({ type: "hello", token: TOKEN }));
+    ws.send(JSON.stringify({ type: "hello", token: TOKEN, browser: BROWSER }));
     sentIcons.clear(); // the app may have restarted and lost its icon cache
     sendTabs();
     // Traffic every 20 s keeps the MV3 service worker alive while the app is running.

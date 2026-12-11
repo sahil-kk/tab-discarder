@@ -4,7 +4,7 @@
 
 **Free up Chrome's memory from your Mac's menu bar.**
 
-A tiny native macOS app that lists your open Chrome tabs and **discards** the ones you pick. Discarded tabs are unloaded from memory but stay in your tab bar, and reload when you click them.
+A tiny native macOS app that lists your open Chrome and Edge tabs and **discards** the ones you pick. Discarded tabs are unloaded from memory but stay in your tab bar, and reload when you click them.
 
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black?logo=apple)
 ![Swift](https://img.shields.io/badge/Swift-AppKit-orange?logo=swift&logoColor=white)
@@ -50,7 +50,7 @@ Lives in your menu bar with live counts, like *"5 in memory · 2 asleep"*.
 <td width="50%" valign="top">
 
 ### 🔍 Every tab at a glance
-Site icon, title and domain for each tab, grouped by window, with search as you type.
+Site icon, title and domain for each tab, grouped by browser and window, with search as you type. Works with **Chrome and Edge**, even both at once.
 
 </td>
 </tr>
@@ -93,7 +93,7 @@ Dark and light mode, the Liquid Glass style on macOS 26 and later, and a launch-
 
 ## 🚀 Install
 
-> **You need:** an Apple silicon Mac on macOS 14 or later, Google Chrome, and the Xcode Command Line Tools (`xcode-select --install`).
+> **You need:** an Apple silicon Mac on macOS 14 or later, Google Chrome or Microsoft Edge, and the Xcode Command Line Tools (`xcode-select --install`).
 
 ### ① Install the app
 
@@ -103,17 +103,17 @@ git clone https://github.com/sahil-kk/tab-discarder.git && cd tab-discarder && .
 
 ### ② Add the Chrome extension (one time only)
 
-1. Open `chrome://extensions` and turn on **Developer mode**.
+1. Open `chrome://extensions` (in Edge: `edge://extensions`) and turn on **Developer mode**.
 2. Click **Load unpacked** and choose this folder. In the folder picker, press <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>G</kbd> to paste the path:
 
 ```
 ~/Library/Application Support/TabDiscarder/ChromeExtension
 ```
 
-**That's it.** The menu bar icon lights up within 30 seconds. 🎉
+**That's it.** The menu bar icon lights up within 30 seconds. 🎉 Using both browsers? Load the extension in each one.
 
 > [!TIP]
-> **To update:** run `git pull && ./build.sh`, then click ↻ on the extension in `chrome://extensions`.
+> **To update:** run `git pull && ./build.sh`, then click ↻ on the extension in `chrome://extensions` (or `edge://extensions`).
 
 <br>
 
@@ -136,7 +136,7 @@ git clone https://github.com/sahil-kk/tab-discarder.git && cd tab-discarder && .
 
 ## ⚙️ How it works
 
-Only a Chrome extension can discard a tab, so Tab Discarder is two small parts that talk over a private local connection:
+Only a browser extension can discard a tab, so Tab Discarder is two small parts that talk over a private local connection:
 
 <div align="center">
 <table>

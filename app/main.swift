@@ -8,38 +8,56 @@ import ServiceManagement
 
 let kPort: UInt16 = 47821
 let kToken = "__TOKEN__"
-let kExtensionOrigin = "chrome-extension://gcibeombkpafnliacmkookagpgpimgek"
+let kExtensionId = "gcibeombkpafnliacmkookagpgpimgek"
+// Chrome reports chrome-extension://; accept Edge's extension:// form too.
+let kExtensionOrigins: Set<String> = ["chrome-extension://\(kExtensionId)", "extension://\(kExtensionId)"]
+let kBrowserBundles = ["Chrome": "com.google.Chrome", "Edge": "com.microsoft.edgemac"]
 let kWidth: CGFloat = 380
 
 struct Tab: Decodable {
-    let id: Int
-    let windowId: Int
-    let index: Int
-    let title: String
-    let url: String
-    let active: Bool
-    let discarded: Bool
-    let audible: Bool
-    let pinned: Bool
-    let iconKey: String?
+    var id: Int
+    var windowId: Int
+    var index: Int
+    var title: String
+    var url: String
+    var active: Bool
+    var discarded: Bool
+    var audible: Bool
+    var pinned: Bool
+    var iconKey: String?
+    /// Which connected browser this tab belongs to (set by the app, not sent by the extension).
+    var src = 0
+    var browser = "Chrome"
+    /// Tab ids are only unique within one browser, so combine them with the source.
+    var key: String { "\(src)-\(id)" }
+
+    enum CodingKeys: String, CodingKey {
+        case id, windowId, index, title, url, active, discarded, audible, pinned, iconKey
+    }
 }
 
 private struct Incoming: Decodable {
     let type: String
     let token: String?
+    let browser: String?
     let tabs: [Tab]?
     let icons: [String: String]?
 }
 
 // MARK: - WebSocket bridge
 
+/// One WebSocket server; each browser running the extension is its own client.
 final class Bridge {
     private var listener: NWListener?
-    private var client: NWConnection?
-    var onTabs: (([Tab]) -> Void)?
+    private var clients: [Int: (conn: NWConnection, browser: String)] = [:]
+    /// (source id, browser name, tabs)
+    var onTabs: ((Int, String, [Tab]) -> Void)?
     var onIcons: (([String: String]) -> Void)?
-    var onConnected: ((Bool) -> Void)?
-    var isConnected: Bool { client != nil }
+    var onDisconnected: ((Int) -> Void)?
+    var onClientCount: ((Int) -> Void)?
+    var isConnected: Bool { !clients.isEmpty }
+
+    private func srcId(_ conn: NWConnection) -> Int { ObjectIdentifier(conn).hashValue }
 
     func start() {
         let ws = NWProtocolWebSocket.Options()
@@ -48,7 +66,7 @@ final class Bridge {
         // Only the companion extension may connect (browsers always send Origin).
         ws.setClientRequestHandler(.main) { _, headers in
             if let origin = headers.first(where: { $0.name.lowercased() == "origin" })?.value,
-               origin != kExtensionOrigin {
+               !kExtensionOrigins.contains(origin) {
                 return NWProtocolWebSocket.Response(status: .reject, subprotocol: nil)
             }
             return NWProtocolWebSocket.Response(status: .accept, subprotocol: nil)
@@ -78,9 +96,9 @@ final class Bridge {
         conn.stateUpdateHandler = { [weak self, weak conn] state in
             switch state {
             case .failed, .cancelled:
-                if let self, let conn, self.client === conn {
-                    self.client = nil
-                    self.onConnected?(false)
+                if let self, let conn, self.clients.removeValue(forKey: self.srcId(conn)) != nil {
+                    self.onDisconnected?(self.srcId(conn))
+                    self.onClientCount?(self.clients.count)
                 }
             default: break
             }
@@ -100,23 +118,27 @@ final class Bridge {
 
     private func handle(_ data: Data, from conn: NWConnection) {
         guard let msg = try? JSONDecoder().decode(Incoming.self, from: data) else { return }
+        let src = srcId(conn)
         if msg.type == "hello" {
             guard msg.token == kToken else { conn.cancel(); return }
-            if let old = client, old !== conn { old.cancel() }
-            client = conn
-            onConnected?(true)
+            let browser = kBrowserBundles.keys.contains(msg.browser ?? "") ? msg.browser! : "Chrome"
+            clients[src] = (conn, browser)
+            onClientCount?(clients.count)
             return
         }
-        guard conn === client else { conn.cancel(); return }  // not authenticated
-        if msg.type == "tabs", let tabs = msg.tabs { onTabs?(tabs) }
+        guard let client = clients[src] else { conn.cancel(); return }  // not authenticated
+        if msg.type == "tabs", let tabs = msg.tabs { onTabs?(src, client.browser, tabs) }
         if msg.type == "icons", let icons = msg.icons { onIcons?(icons) }
     }
 
-    func send(_ object: [String: Any]) {
-        guard let client, let data = try? JSONSerialization.data(withJSONObject: object) else { return }
-        let meta = NWProtocolWebSocket.Metadata(opcode: .text)
-        let ctx = NWConnection.ContentContext(identifier: "msg", metadata: [meta])
-        client.send(content: data, contentContext: ctx, isComplete: true, completion: .idempotent)
+    /// Sends to one browser, or to all of them when `src` is nil.
+    func send(_ object: [String: Any], to src: Int? = nil) {
+        guard let data = try? JSONSerialization.data(withJSONObject: object) else { return }
+        for (id, client) in clients where src == nil || id == src {
+            let meta = NWProtocolWebSocket.Metadata(opcode: .text)
+            let ctx = NWConnection.ContentContext(identifier: "msg", metadata: [meta])
+            client.conn.send(content: data, contentContext: ctx, isComplete: true, completion: .idempotent)
+        }
     }
 }
 
@@ -186,8 +208,8 @@ final class FlippedView: NSView { override var isFlipped: Bool { true } }
 
 final class TabRow: NSView {
     private(set) var tab: Tab
-    var onDiscard: ((Int) -> Void)?
-    var onFocus: ((Int) -> Void)?
+    var onDiscard: ((Tab) -> Void)?
+    var onFocus: ((Tab) -> Void)?
 
     private let iconTile = NSView()
     private let icon = NSImageView()
@@ -354,23 +376,26 @@ final class TabRow: NSView {
     override func mouseDown(with event: NSEvent) {}
     override func mouseUp(with event: NSEvent) {
         guard bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
-        if tab.active || tab.discarded { onFocus?(tab.id) } else { onDiscard?(tab.id) }
+        if tab.active || tab.discarded { onFocus?(tab) } else { onDiscard?(tab) }
     }
-    @objc private func goClicked() { onFocus?(tab.id) }
-    @objc private func sleepClicked() { onDiscard?(tab.id) }
+    @objc private func goClicked() { onFocus?(tab) }
+    @objc private func sleepClicked() { onDiscard?(tab) }
 }
 
 // MARK: - Popover panel
 
 final class Panel: NSViewController, NSSearchFieldDelegate {
-    var onDiscard: (([Int]) -> Void)?
-    var onFocus: ((Int) -> Void)?
+    var onDiscard: (([Tab]) -> Void)?
+    var onFocus: ((Tab) -> Void)?
     var onSetUp: (() -> Void)?
 
-    private var tabs: [Tab] = []
+    /// Tabs per connected browser, in the order the browsers connected.
+    private var sources: [(src: Int, tabs: [Tab])] = []
+    private var tabs: [Tab] { sources.flatMap { $0.tabs } }
+    private var sections: [[Tab]] = []
     private var icons: [String: NSImage] = [:]
     private var connected = false
-    private var rows: [Int: TabRow] = [:]
+    private var rows: [String: TabRow] = [:]
 
     private let stats = label("", size: 11, color: .secondaryLabelColor)
     private let search = NSSearchField()
@@ -529,10 +554,19 @@ final class Panel: NSViewController, NSSearchFieldDelegate {
 
     func setConnected(_ c: Bool) {
         connected = c
-        if !c { tabs = [] }
+        if !c { sources = [] }
         if isViewLoaded { rebuild() }
     }
-    func setTabs(_ t: [Tab]) { tabs = t; if isViewLoaded { rebuild() } }
+    func setTabs(src: Int, browser: String, _ t: [Tab]) {
+        let tagged = t.map { tab -> Tab in var x = tab; x.src = src; x.browser = browser; return x }
+        if let i = sources.firstIndex(where: { $0.src == src }) { sources[i].tabs = tagged }
+        else { sources.append((src, tagged)) }
+        if isViewLoaded { rebuild() }
+    }
+    func removeSource(_ src: Int) {
+        sources.removeAll { $0.src == src }
+        if isViewLoaded { rebuild() }
+    }
     func addIcons(_ raw: [String: String]) {
         for (k, b64) in raw {
             if let d = Data(base64Encoded: b64), let img = NSImage(data: d) {
@@ -553,10 +587,13 @@ final class Panel: NSViewController, NSSearchFieldDelegate {
     // MARK: Rendering
 
     private func rebuild() {
+        let tabs = self.tabs
         let discarded = tabs.filter { $0.discarded }.count
-        let windows = Set(tabs.map { $0.windowId }).count
+        let windows = Set(tabs.map { "\($0.src)-\($0.windowId)" }).count
+        let browsers = Set(tabs.map { $0.src }).count
+        let scope = browsers > 1 ? "\(browsers) browsers" : "\(windows) window\(windows == 1 ? "" : "s")"
         stats.stringValue = connected
-            ? "\(tabs.count - discarded) in memory · \(discarded) asleep · \(windows) window\(windows == 1 ? "" : "s")"
+            ? "\(tabs.count - discarded) in memory · \(discarded) asleep · \(scope)"
             : "Not connected"
         discardAll.isEnabled = tabs.contains { !$0.active && !$0.discarded }
         search.isHidden = !connected
@@ -567,31 +604,44 @@ final class Panel: NSViewController, NSSearchFieldDelegate {
         }
 
         list.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        var alive = Set<Int>()
-        var windowOrder: [Int] = []
-        for t in shown where !windowOrder.contains(t.windowId) { windowOrder.append(t.windowId) }
-        for (n, wid) in windowOrder.enumerated() {
-            let wtabs = shown.filter { $0.windowId == wid }.sorted { $0.index < $1.index }
-            if windowOrder.count > 1 {
-                let h = sectionHeader(n + 1, wtabs)
+        var alive = Set<String>()
+        // Group by browser, then by window. Headers appear once there's more than one group.
+        let multiBrowser = Set(shown.map { $0.src }).count > 1
+        var groups: [(label: String, tabs: [Tab])] = []
+        for (src, _) in sources {
+            let btabs = shown.filter { $0.src == src }
+            guard let browser = btabs.first?.browser else { continue }
+            var windowOrder: [Int] = []
+            for t in btabs where !windowOrder.contains(t.windowId) { windowOrder.append(t.windowId) }
+            for (n, wid) in windowOrder.enumerated() {
+                let wtabs = btabs.filter { $0.windowId == wid }.sorted { $0.index < $1.index }
+                var label = windowOrder.count > 1 ? "WINDOW \(n + 1)" : ""
+                if multiBrowser { label = browser.uppercased() + (label.isEmpty ? "" : " · " + label) }
+                groups.append((label, wtabs))
+            }
+        }
+        sections = groups.map { $0.tabs }
+        for (i, g) in groups.enumerated() {
+            if groups.count > 1 {
+                let h = sectionHeader(i, title: g.label, g.tabs, wholeBrowser: !g.label.contains("WINDOW"))
                 list.addArrangedSubview(h)
                 h.widthAnchor.constraint(equalTo: list.widthAnchor).isActive = true
             }
-            for t in wtabs {
+            for t in g.tabs {
                 let img = t.iconKey.flatMap { icons[$0] }
                 let row: TabRow
-                if let existing = rows[t.id] {
+                if let existing = rows[t.key] {
                     existing.update(t, image: img, animated: true)
                     row = existing
                 } else {
                     row = TabRow(tab: t, image: img)
-                    row.onDiscard = { [weak self] id in self?.discard([id]) }
-                    row.onFocus = { [weak self] id in self?.onFocus?(id) }
-                    rows[t.id] = row
+                    row.onDiscard = { [weak self] tab in self?.discard([tab]) }
+                    row.onFocus = { [weak self] tab in self?.onFocus?(tab) }
+                    rows[t.key] = row
                 }
                 list.addArrangedSubview(row)
                 row.widthAnchor.constraint(equalTo: list.widthAnchor).isActive = true
-                alive.insert(t.id)
+                alive.insert(t.key)
             }
         }
         rows = rows.filter { alive.contains($0.key) }
@@ -600,12 +650,12 @@ final class Panel: NSViewController, NSSearchFieldDelegate {
         emptyState.isHidden = !showEmpty
         scroll.isHidden = showEmpty
         if !connected {
-            emptyTitle.stringValue = "Connect Chrome"
-            emptyBody.stringValue = "Load the Tab Discarder Bridge extension in Chrome once, and your tabs will show up here."
+            emptyTitle.stringValue = "Connect your browser"
+            emptyBody.stringValue = "Load the Tab Discarder Bridge extension in Chrome or Edge once, and your tabs will show up here."
             emptyButton.isHidden = false
         } else if shown.isEmpty {
             emptyTitle.stringValue = q.isEmpty ? "No tabs open" : "No matches"
-            emptyBody.stringValue = q.isEmpty ? "Open some tabs in Chrome." : "No tab matches “\(search.stringValue)”."
+            emptyBody.stringValue = q.isEmpty ? "Open some tabs in your browser." : "No tab matches “\(search.stringValue)”."
             emptyButton.isHidden = true
         }
 
@@ -615,15 +665,15 @@ final class Panel: NSViewController, NSSearchFieldDelegate {
         preferredContentSize = view.fittingSize
     }
 
-    private func sectionHeader(_ n: Int, _ wtabs: [Tab]) -> NSView {
+    private func sectionHeader(_ index: Int, title: String, _ wtabs: [Tab], wholeBrowser: Bool) -> NSView {
         let live = wtabs.contains { !$0.active && !$0.discarded }
-        let l = label("WINDOW \(n) · \(wtabs.count) TABS", size: 10, weight: .semibold, color: .tertiaryLabelColor)
-        let b = NSButton(title: "Discard window", target: self, action: #selector(discardWindow(_:)))
+        let l = label("\(title) · \(wtabs.count) TABS", size: 10, weight: .semibold, color: .tertiaryLabelColor)
+        let b = NSButton(title: wholeBrowser ? "Discard all" : "Discard window", target: self, action: #selector(discardSection(_:)))
         b.isBordered = false
         b.font = .systemFont(ofSize: 11, weight: .medium)
         b.contentTintColor = .systemIndigo
         b.isEnabled = live
-        b.tag = wtabs.first?.windowId ?? 0
+        b.tag = index
         let spacer = NSView()
         spacer.setContentHuggingPriority(.init(1), for: .horizontal)
         let h = NSStackView(views: [l, spacer, b])
@@ -634,24 +684,23 @@ final class Panel: NSViewController, NSSearchFieldDelegate {
 
     // MARK: Actions
 
-    private func discard(_ ids: [Int]) {
-        guard !ids.isEmpty else { return }
+    private func discard(_ targets: [Tab]) {
+        let keys = Set(targets.filter { !$0.active && !$0.discarded }.map { $0.key })
+        guard !keys.isEmpty else { return }
         // Optimistic: show them asleep right away; the extension confirms a moment later.
-        tabs = tabs.map { t in
-            ids.contains(t.id) && !t.active
-                ? Tab(id: t.id, windowId: t.windowId, index: t.index, title: t.title, url: t.url, active: t.active,
-                      discarded: true, audible: t.audible, pinned: t.pinned, iconKey: t.iconKey)
-                : t
+        for i in sources.indices {
+            for j in sources[i].tabs.indices where keys.contains(sources[i].tabs[j].key) {
+                sources[i].tabs[j].discarded = true
+            }
         }
         rebuild()
-        onDiscard?(ids)
+        onDiscard?(targets.filter { keys.contains($0.key) })
     }
 
-    @objc private func discardAllClicked() {
-        discard(tabs.filter { !$0.active && !$0.discarded }.map { $0.id })
-    }
-    @objc private func discardWindow(_ sender: NSButton) {
-        discard(tabs.filter { $0.windowId == sender.tag && !$0.active && !$0.discarded }.map { $0.id })
+    @objc private func discardAllClicked() { discard(tabs) }
+    @objc private func discardSection(_ sender: NSButton) {
+        guard sections.indices.contains(sender.tag) else { return }
+        discard(sections[sender.tag])
     }
     @objc private func searchChanged() { rebuild() }
     func controlTextDidChange(_ obj: Notification) { rebuild() }
@@ -695,15 +744,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         popover.animates = true
         popover.contentViewController = panel
 
-        panel.onDiscard = { [weak self] ids in self?.bridge.send(["type": "discard", "ids": ids]) }
-        panel.onFocus = { [weak self] id in self?.focus(id) }
+        // Each discard goes only to the browser that owns those tabs.
+        panel.onDiscard = { [weak self] tabs in
+            for (src, group) in Dictionary(grouping: tabs, by: { $0.src }) {
+                self?.bridge.send(["type": "discard", "ids": group.map { $0.id }], to: src)
+            }
+        }
+        panel.onFocus = { [weak self] tab in self?.focus(tab) }
         panel.onSetUp = { [weak self] in self?.setUpExtension() }
 
-        bridge.onTabs = { [weak self] tabs in self?.panel.setTabs(tabs) }
+        bridge.onTabs = { [weak self] src, browser, tabs in self?.panel.setTabs(src: src, browser: browser, tabs) }
         bridge.onIcons = { [weak self] icons in self?.panel.addIcons(icons) }
-        bridge.onConnected = { [weak self] connected in
-            self?.statusItem.button?.appearsDisabled = !connected
-            self?.panel.setConnected(connected)
+        bridge.onDisconnected = { [weak self] src in self?.panel.removeSource(src) }
+        bridge.onClientCount = { [weak self] count in
+            self?.statusItem.button?.appearsDisabled = count == 0
+            self?.panel.setConnected(count > 0)
         }
         bridge.start()
     }
@@ -717,11 +772,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.willShow()
     }
 
-    private func focus(_ id: Int) {
-        bridge.send(["type": "focus", "id": id])
+    private func focus(_ tab: Tab) {
+        bridge.send(["type": "focus", "id": tab.id], to: tab.src)
         popover.performClose(nil)
-        if let chrome = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.google.Chrome") {
-            NSWorkspace.shared.openApplication(at: chrome, configuration: .init())
+        if let bundle = kBrowserBundles[tab.browser],
+           let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle) {
+            NSWorkspace.shared.openApplication(at: url, configuration: .init())
         }
     }
 
@@ -746,9 +802,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSPasteboard.general.setString(extensionDir.path, forType: .string)
         NSWorkspace.shared.activateFileViewerSelecting([extensionDir])
         let a = NSAlert()
-        a.messageText = "Set up the Chrome extension (one time)"
+        a.messageText = "Set up the browser extension (one time)"
         a.informativeText = """
-        1. In Chrome, open chrome://extensions
+        1. In Chrome, open chrome://extensions (in Edge: edge://extensions)
         2. Turn on "Developer mode" (top right).
         3. Click "Load unpacked" and choose the ChromeExtension folder now selected in Finder. \
         (Its path is copied to your clipboard: in the picker press ⌘⇧G and paste.)

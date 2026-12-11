@@ -1,0 +1,31 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Thumbnail</title>
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, sans-serif; color: #fff; background: #0b0b14; }
+  .shot { position: absolute; right: -140px; top: 60px; width: 1500px; border-radius: 28px; box-shadow: 0 40px 140px rgba(0,0,0,.7), 0 0 0 2px rgba(255,255,255,.12); }
+  .fade { position: absolute; inset: 0; background: linear-gradient(90deg, #0b0b14 0%, rgba(11,11,20,.96) 34%, rgba(11,11,20,.55) 55%, rgba(11,11,20,0) 75%); }
+  .glow { position: absolute; left: -200px; top: -200px; width: 1100px; height: 1100px; background: radial-gradient(circle, rgba(115,97,255,.45), transparent 60%); }
+  .txt { position: absolute; left: 110px; top: 150px; width: 900px; }
+  .tile { width: 118px; height: 118px; border-radius: 30px; background: linear-gradient(45deg, #7361ff, #b052f2); display: grid; place-items: center; box-shadow: 0 16px 50px rgba(115,97,255,.6); margin-bottom: 44px; }
+  .tile svg { width: 64px; height: 64px; fill: #fff; }
+  h1 { font-size: 112px; font-weight: 850; letter-spacing: -3px; line-height: 1; }
+  .sub { font-size: 40px; font-weight: 600; color: rgba(235,235,245,.75); margin-top: 22px; }
+  .stat { margin-top: 64px; display: inline-flex; align-items: center; gap: 26px; padding: 26px 40px; border-radius: 28px; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.16); }
+  .from { font-size: 64px; font-weight: 800; color: #ff9f6b; }
+  .arrow { font-size: 56px; color: rgba(235,235,245,.6); }
+  .to { font-size: 64px; font-weight: 850; color: #4ef08a; }
+  .note { font-size: 30px; color: rgba(235,235,245,.6); margin-top: 22px; }
+</style></head>
+<body>
+  <img class="shot" src="thumb-frame.png">
+  <div class="fade"></div>
+  <div class="glow"></div>
+  <div class="txt">
+    <div class="tile"><svg viewBox="0 0 24 24"><path d="M13.2 5.2a7.6 7.6 0 1 0 6.2 11.6A6.6 6.6 0 0 1 13.2 5.2z"/><text x="14.2" y="8.6" font-size="6.4" font-weight="900" font-family="-apple-system">z</text><text x="18.2" y="5.6" font-size="4.6" font-weight="900" font-family="-apple-system">z</text></svg></div>
+    <h1>Tab Discarder</h1>
+    <div class="sub">Put Chrome tabs to sleep from your menu bar</div>
+    <div class="stat"><span class="from">1.15 GB</span><span class="arrow">→</span><span class="to">0.50 GB</span></div>
+    <div class="note">Chrome memory, one click · tabs stay open</div>
+  </div>
+</body></html>
