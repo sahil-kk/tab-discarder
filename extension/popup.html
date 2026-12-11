@@ -1,0 +1,44 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Tab Discarder</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img class="tile" src="icons/icon48.png" alt="">
+    <div class="titles">
+      <h1>Tab Discarder</h1>
+      <div class="stats" id="stats">Loading…</div>
+    </div>
+    <button class="primary" id="discardAll" title="Put every background tab to sleep">
+      <svg viewBox="0 0 24 24"><use href="#moon"/></svg>Discard All
+    </button>
+  </header>
+
+  <label class="search">
+    <svg viewBox="0 0 24 24" class="glass"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg>
+    <input id="search" type="search" placeholder="Search tabs" autocomplete="off" autofocus>
+  </label>
+
+  <main id="list"></main>
+  <div class="empty" id="empty" hidden></div>
+
+  <footer>
+    <span id="hint">Click a tab to put it to sleep</span>
+    <a href="https://github.com/sahil-kk/tab-discarder" target="_blank" rel="noopener">Open source ↗</a>
+  </footer>
+
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <g id="moon">
+        <path d="M13.2 5.2a7.6 7.6 0 1 0 6.2 11.6A6.6 6.6 0 0 1 13.2 5.2z"/>
+        <text x="14.2" y="8.6" font-size="6.4" font-weight="900" font-family="system-ui, sans-serif">z</text>
+        <text x="18.2" y="5.6" font-size="4.6" font-weight="900" font-family="system-ui, sans-serif">z</text>
+      </g>
+    </defs>
+  </svg>
+  <script src="popup.js"></script>
+</body>
+</html>

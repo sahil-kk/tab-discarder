@@ -6,12 +6,15 @@ const PORT = 47821;
 const TOKEN = "__TOKEN__";
 // Edge (and other Chromium browsers) run this same extension; tell the app which one we are.
 const BROWSER = navigator.userAgent.includes("Edg/") ? "Edge" : "Chrome";
+// The menu bar app only exists on macOS; elsewhere the toolbar popup works on its own.
+const IS_MAC = navigator.userAgent.includes("Mac OS X");
 
 let ws = null;
 let pingTimer = null;
 let sendTimer = null;
 
 function connect() {
+  if (!IS_MAC) return;
   if (ws && (ws.readyState === WebSocket.CONNECTING || ws.readyState === WebSocket.OPEN)) return;
   try {
     ws = new WebSocket(`ws://127.0.0.1:${PORT}`);
@@ -119,7 +122,7 @@ chrome.tabs.onUpdated.addListener((_id, info) => {
 });
 
 // Retry the connection every 30 s (the app may start after Chrome).
-chrome.alarms.create("reconnect", { periodInMinutes: 0.5 });
+if (IS_MAC) chrome.alarms.create("reconnect", { periodInMinutes: 0.5 });
 chrome.alarms.onAlarm.addListener(connect);
 chrome.runtime.onStartup.addListener(connect);
 chrome.runtime.onInstalled.addListener(connect);

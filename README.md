@@ -4,7 +4,7 @@
 
 **Free up Chrome's memory from your Mac's menu bar.**
 
-A tiny native macOS app that lists your open Chrome and Edge tabs and **discards** the ones you pick. Discarded tabs are unloaded from memory but stay in your tab bar, and reload when you click them.
+A tiny native macOS app that lists your open Chrome and Edge tabs and **discards** the ones you pick. Discarded tabs are unloaded from memory but stay in your tab bar, and reload when you click them. On **Windows and Linux**, the same thing works as a browser toolbar popup.
 
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black?logo=apple)
 ![Swift](https://img.shields.io/badge/Swift-AppKit-orange?logo=swift&logoColor=white)
@@ -93,17 +93,24 @@ Dark and light mode, the Liquid Glass style on macOS 26 and later, and a launch-
 
 ## 🚀 Install
 
+| You're on | Get | You can use it from |
+|:--|:--|:--|
+| 🍎 **macOS** | The menu bar app + the extension | Your Mac's menu bar *and* the browser toolbar |
+| 🪟 **Windows** or 🐧 **Linux** | Just the extension | The browser toolbar |
+
+### 🍎 macOS
+
 > **You need:** an Apple silicon Mac on macOS 14 or later, Google Chrome or Microsoft Edge, and the Xcode Command Line Tools (`xcode-select --install`).
 
-### ① Install the app
+#### ① Install the app
 
 ```bash
 git clone https://github.com/sahil-kk/tab-discarder.git && cd tab-discarder && ./build.sh
 ```
 
-### ② Add the browser extension (one time only)
+#### ② Add the browser extension (one time only)
 
-#### Google Chrome
+**Google Chrome**
 
 1. Open `chrome://extensions` and turn on **Developer mode** (top right).
 2. Click **Load unpacked**. In the folder picker, press <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>G</kbd>, paste this path and choose the folder:
@@ -112,7 +119,7 @@ git clone https://github.com/sahil-kk/tab-discarder.git && cd tab-discarder && .
 ~/Library/Application Support/TabDiscarder/ChromeExtension
 ```
 
-#### Microsoft Edge
+**Microsoft Edge**
 
 1. Open `edge://extensions` and turn on **Developer mode** (in the left sidebar).
 2. Click **Load unpacked** (top of the page). In the folder picker, press <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>G</kbd>, paste this path and choose the folder:
@@ -125,6 +132,19 @@ git clone https://github.com/sahil-kk/tab-discarder.git && cd tab-discarder && .
 
 > [!TIP]
 > **To update:** run `git pull && ./build.sh`, then click ↻ on the extension in `chrome://extensions` (or `edge://extensions`).
+
+### 🪟 Windows & 🐧 Linux
+
+No app needed: the extension has its own popup in the browser toolbar, with the same search, 💤 buttons and Discard All. It works in Chrome, Edge, Brave and other Chromium browsers.
+
+1. **Download** this repo: click the green **Code** button above → **Download ZIP**, then unzip it.
+2. Open `chrome://extensions` (in Edge: `edge://extensions`) and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the **`extension`** folder inside the unzipped repo.
+4. Click the 🧩 puzzle-piece icon in the toolbar and **pin** Tab Discarder.
+
+**That's it.** Click the 💤 icon in your toolbar to see your tabs.
+
+<p align="center"><img src="media/popup.png" alt="The Tab Discarder toolbar popup with background tabs asleep" width="380"></p>
 
 <br>
 
